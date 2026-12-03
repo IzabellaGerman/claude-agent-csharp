@@ -33,5 +33,33 @@ public class Program
       Console.WriteLine($"Stop reason: {response.StopReason}");
       Console.WriteLine($"Tokens: in {response.Usage.InputTokens}, out {response.Usage.OutputTokens}");
     }
+    Console.WriteLine("-----------");
+
+    string currentFolder = ".";
+    Console.WriteLine($"{GetStringOfFiles(currentFolder)}");
+
+    currentFolder = @"C:\nope";
+    Console.WriteLine($"{GetStringOfFiles(currentFolder)}");
+
+    currentFolder = @"C:\!files\Test folder";
+    Console.WriteLine($"{GetStringOfFiles(currentFolder)}");
+  }
+
+  public static string GetStringOfFiles(string path)
+  {
+    if (!Directory.Exists(path))
+    {
+      return "Wrong path";
+    }
+
+    string[] filesPath = Directory.GetFiles(path);
+
+    if (filesPath.Length == 0)
+    {
+      return "Folder is empty";
+    }
+
+    return string.Join(", ", filesPath.Select(n => Path.GetFileName(n)));
+
   }
 }
