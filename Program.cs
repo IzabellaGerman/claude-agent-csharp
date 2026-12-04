@@ -1,5 +1,6 @@
 ﻿using Anthropic;
 using Anthropic.Models.Messages;
+using System.Text.Json;
 public class Program
 {
   public static async Task Main(string[] args)
@@ -21,6 +22,17 @@ public class Program
       MaxTokens = 1024,
       Messages = [new UserMessageParam { Content = "In one sentence: what is an AI agent?" }],
       Model = Model.ClaudeHaiku5_5,
+      Tools = [new Tool{Name = "list_files",
+      Description = "Lists the files in a directory on the local machine. Returns only file names (not their contents), separated by commas. Does not include subdirectories. Use this when the user asks what files are in a folder.",
+      InputSchema = new InputSchema{Properties = new Dictionary<string, JsonElement>
+                                    {
+                                      ["path"] = JsonSerializer.SerializeToElement(new
+                                      {
+                                        type = "string",
+                                        description = "Absolute or relative path to the directory, for example \"C:\\Projects\" or \".\"."
+                                      })
+                                    },
+      Required = ["path"]}}]
     };
 
     var response = await client.Messages.Create(parameters);
