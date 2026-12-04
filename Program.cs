@@ -20,19 +20,28 @@ public class Program
     MessageCreateParams parameters = new()
     {
       MaxTokens = 1024,
-      Messages = [new UserMessageParam { Content = "In one sentence: what is an AI agent?" }],
+      Messages = [new UserMessageParam { Content = "What files are in the current folder?" }],
       Model = Model.ClaudeHaiku5_5,
-      Tools = [new Tool{Name = "list_files",
+      Tools =
+      [
+        new Tool
+      {
+        Name = "list_files",
       Description = "Lists the files in a directory on the local machine. Returns only file names (not their contents), separated by commas. Does not include subdirectories. Use this when the user asks what files are in a folder.",
-      InputSchema = new InputSchema{Properties = new Dictionary<string, JsonElement>
-                                    {
-                                      ["path"] = JsonSerializer.SerializeToElement(new
-                                      {
-                                        type = "string",
-                                        description = "Absolute or relative path to the directory, for example \"C:\\Projects\" or \".\"."
-                                      })
-                                    },
-      Required = ["path"]}}]
+      InputSchema = new InputSchema
+      {
+        Properties = new Dictionary<string, JsonElement>
+        {
+            ["path"] = JsonSerializer.SerializeToElement(new
+             {
+               type = "string",
+               description = "Absolute or relative path to the directory, for example \"C:\\Projects\" or \".\"."
+              })
+          },
+          Required = ["path"]
+         }
+        }
+      ]
     };
 
     var response = await client.Messages.Create(parameters);
@@ -42,19 +51,19 @@ public class Program
       {
         Console.WriteLine($"Text: {textBlock.Text}");
       }
-      Console.WriteLine($"Stop reason: {response.StopReason}");
-      Console.WriteLine($"Tokens: in {response.Usage.InputTokens}, out {response.Usage.OutputTokens}");
     }
+    Console.WriteLine($"Stop reason: {response.StopReason}");
+    Console.WriteLine($"Tokens: in {response.Usage.InputTokens}, out {response.Usage.OutputTokens}");
     Console.WriteLine("-----------");
 
-    string currentFolder = ".";
-    Console.WriteLine($"{GetStringOfFiles(currentFolder)}");
+    //string currentFolder = ".";
+    //Console.WriteLine($"{GetStringOfFiles(currentFolder)}");
 
-    currentFolder = @"C:\nope";
-    Console.WriteLine($"{GetStringOfFiles(currentFolder)}");
+    //currentFolder = @"C:\nope";
+    //Console.WriteLine($"{GetStringOfFiles(currentFolder)}");
 
-    currentFolder = @"C:\!files\Test folder";
-    Console.WriteLine($"{GetStringOfFiles(currentFolder)}");
+    //currentFolder = @"C:\!files\Test folder";
+    //Console.WriteLine($"{GetStringOfFiles(currentFolder)}");
   }
 
   public static string GetStringOfFiles(string path)
