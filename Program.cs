@@ -51,6 +51,13 @@ public class Program
       {
         Console.WriteLine($"Text: {textBlock.Text}");
       }
+      else if (block.TryPickToolUse(out var toolUse))
+      {
+        JsonElement pathElement = toolUse.Input["path"];
+        string? path = pathElement.GetString();
+
+        Console.WriteLine($"Model wants: {toolUse.Name}(\"{path}\"), id: {toolUse.ID}");
+      }
     }
     Console.WriteLine($"Stop reason: {response.StopReason}");
     Console.WriteLine($"Tokens: in {response.Usage.InputTokens}, out {response.Usage.OutputTokens}");
