@@ -17,14 +17,24 @@ public class Program
 
     AnthropicClient client = new();
 
-    MessageCreateParams parameters = new()
+    List<MessageParam> messages =
+        [
+           new UserMessageParam { Content = "What files are in the current folder?" }
+        ];
+
+
+    const int maxIterations = 10;
+
+    for (int i = 1; i <= maxIterations; i++)
     {
-      MaxTokens = 1024,
-      Messages = [new UserMessageParam { Content = "What files are in the current folder?" }],
-      Model = Model.ClaudeHaiku5_5,
-      Tools =
-      [
-        new Tool
+      MessageCreateParams parameters = new()
+      {
+        MaxTokens = 1024,
+        Messages = messages,
+        Model = Model.ClaudeHaiku5_5,
+        Tools =
+            [
+              new Tool
       {
         Name = "list_files",
       Description = "Lists the files in a directory on the local machine. Returns only file names (not their contents), separated by commas. Does not include subdirectories. Use this when the user asks what files are in a folder.",
@@ -41,29 +51,49 @@ public class Program
           Required = ["path"]
          }
         }
-      ]
-    };
+            ]
+      };
 
-    var response = await client.Messages.Create(parameters);
-    foreach (var block in response.Content)
-    {
-      if (block.TryPickText(out var textBlock))
+      var response = await client.Messages.Create(parameters);
+      Console.WriteLine($"--- Step {i}: stop reason = {response.StopReason}");
+
+      var assistantContent = new List<ContentBlockParam>(); // what the model said
+      var toolResults = new List<ContentBlockParam>();      // what the tools returned
+
+      foreach (var block in response.Content)
       {
-        Console.WriteLine($"Text: {textBlock.Text}");
+        if (block.TryPickText(out var textBlock))
+        {
+          Console.WriteLine($"Text: {textBlock.Text}");
+          assistantContent.Add(new TextBlockParam { Text = textBlock.Text });
+        }
+        else if (block.TryPickToolUse(out var toolUse))
+        {
+          JsonElement pathElement = toolUse.Input["path"];
+          string? path = pathElement.GetString();
+          Console.WriteLine($"Model wants: {toolUse.Name}(\"{path}\")");
+
+          var toolResult = GetStringOfFiles(path!);
+          Console.WriteLine($"Tool result: {toolResult}");
+
+          assistantContent.Add(new ToolUseBlockParam { ID = toolUse.ID, Name = toolUse.Name, Input = toolUse.Input });
+          toolResults.Add(new ToolResultBlockParam { ToolUseID = toolUse.ID, Content = toolResult });
+        }
       }
-      else if (block.TryPickToolUse(out var toolUse))
+
+      // always add the model's reply to the history
+      messages.Add(new AssistantMessageParam { Content = assistantContent });
+
+      // the model answered with text → the agent is done
+      if (response.StopReason?.Value() != StopReason.ToolUse)
       {
-        JsonElement pathElement = toolUse.Input["path"];
-        string? path = pathElement.GetString();
-
-        Console.WriteLine($"Model wants: {toolUse.Name}(\"{path}\"), id: {toolUse.ID}");
-
-        var toolResult = GetStringOfFiles(path!);
-        Console.WriteLine($"{toolResult}");
+        break;
       }
+
+      // otherwise send tool results back and loop again
+      messages.Add(new UserMessageParam { Content = toolResults });
     }
-    Console.WriteLine($"Stop reason: {response.StopReason}");
-    Console.WriteLine($"Tokens: in {response.Usage.InputTokens}, out {response.Usage.OutputTokens}");
+
     Console.WriteLine("-----------");
 
     //string currentFolder = ".";
