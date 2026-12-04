@@ -19,9 +19,8 @@ public class Program
 
     List<MessageParam> messages =
         [
-           new UserMessageParam { Content = "What files are in the current folder?" }
+           new UserMessageParam { Content = "What files are in C:\\nope?" }
         ];
-
 
     const int maxIterations = 10;
 
