@@ -57,6 +57,9 @@ public class Program
         string? path = pathElement.GetString();
 
         Console.WriteLine($"Model wants: {toolUse.Name}(\"{path}\"), id: {toolUse.ID}");
+
+        var toolResult = GetStringOfFiles(path!);
+        Console.WriteLine($"{toolResult}");
       }
     }
     Console.WriteLine($"Stop reason: {response.StopReason}");
