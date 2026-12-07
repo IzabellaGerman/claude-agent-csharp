@@ -49,7 +49,9 @@ print("Ключ найден")
 client = Anthropic(api_key = api_key)
 
 #call model
-messages = [{"role": "user", "content": "Какие файлы в текущей папке?"}]
+question = input("Вопрос: ")
+
+messages = [{"role": "user", "content": question}]
 
 for i in range(10):
     response = client.messages.create(

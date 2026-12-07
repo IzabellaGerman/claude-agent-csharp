@@ -31,3 +31,12 @@ Text: The current folder contains three files: ...
 - More tools: read files, run tests
 - Token usage logging
 - Confirmation before risky actions
+
+# Agent 1 (Python)
+Тот же агент, что и на C#: модель сама вызывает list_files.
+
+## Запуск
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python agent.py
