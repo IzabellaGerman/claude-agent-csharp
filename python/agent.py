@@ -50,41 +50,39 @@ client = Anthropic(api_key = api_key)
 
 #call model
 messages = [{"role": "user", "content": "Какие файлы в текущей папке?"}]
-response = client.messages.create(
-    model ="claude-haiku-5-5",
-    max_tokens= 1024,
-    messages = messages,
-    tools = [list_files_tool])
 
-messages.append({"role": "assistant", "content": response.content})
-
-#print result
-print(f"Reason: {response.stop_reason}")
-for block in response.content:
-    if (block.type == "text"):
-        print(block.text)  
-    if (block.type == "tool_use"):
-        result = list_files(block.input["path"])         
-        print(result)    
-        messages.append({
-            "role": "user",
-            "content": [{
-            "type": "tool_result",
-            "tool_use_id": block.id,
-            "content": result
-                       }]
-                      })  
-response = client.messages.create(
-    model ="claude-haiku-5-5",
+for i in range(10):
+    response = client.messages.create(
+        model ="claude-haiku-5-5",
         max_tokens= 1024,
         messages = messages,
-        tools = [list_files_tool]
-) 
-   
-#print response
-for block in response.content:
-    if (block.type == "text"):
-        print(block.text)
+        tools = [list_files_tool])
+
+    messages.append({"role": "assistant", "content": response.content})
+
+    if  response.stop_reason != "tool_use": 
+        for block in response.content:
+              if block.type == "text":
+                    print(block.text)
+        break
+    
+    tool_results = []
+
+    #print result
+    print(f"Reason: {response.stop_reason}")
+    for block in response.content:
+        if (block.type == "text"):
+            print(block.text)  
+        if (block.type == "tool_use"):
+            result = list_files(block.input["path"])         
+            print(result)    
+            tool_results.append({
+                "type": "tool_result",
+                "tool_use_id": block.id,
+                "content": result
+            }) 
+    messages.append({"role": "user", "content": tool_results})       
+
                        
 print(f"Inputtokens: {response.usage.input_tokens}")   
 print(f"Out_tokens: {response.usage.output_tokens}") 
