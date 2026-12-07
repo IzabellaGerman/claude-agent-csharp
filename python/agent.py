@@ -18,9 +18,9 @@ def list_files(path):
     return f"В папке {path} такие файлы {",".join(temp_list)}"
 
 #call list_files   
-print(list_files("."))
-print(list_files("C:\\nope"))
-print(list_files("empty"))
+# print(list_files("."))
+# print(list_files("C:\\nope"))
+# print(list_files("empty"))
 
 #disc of tool like visit card
 list_files_tool = {
@@ -38,24 +38,55 @@ list_files_tool = {
     }
 }
 
+#checking key
 api_key = os.environ.get("ANTHROPIC_API_KEY")
 if not api_key:
     print("Key not found.")
     sys.exit(1)
 print("Ключ найден")
 
+#create client
 client = Anthropic(api_key = api_key)
 
+#call model
+messages = [{"role": "user", "content": "Какие файлы в текущей папке?"}]
 response = client.messages.create(
-    model="claude-haiku-5-5",
+    model ="claude-haiku-5-5",
     max_tokens= 1024,
-    messages=[{"role": "user", "content": "Сколько будет 2+2?"}])
+    messages = messages,
+    tools = [list_files_tool])
 
+messages.append({"role": "assistant", "content": response.content})
 
+#print result
 print(f"Reason: {response.stop_reason}")
 for block in response.content:
     if (block.type == "text"):
-        print(block.text)    
+        print(block.text)  
+    if (block.type == "tool_use"):
+        result = list_files(block.input["path"])         
+        print(result)    
+        messages.append({
+            "role": "user",
+            "content": [{
+            "type": "tool_result",
+            "tool_use_id": block.id,
+            "content": result
+                       }]
+                      })  
+response = client.messages.create(
+    model ="claude-haiku-5-5",
+        max_tokens= 1024,
+        messages = messages,
+        tools = [list_files_tool]
+) 
+   
+#print response
+for block in response.content:
+    if (block.type == "text"):
+        print(block.text)
+                       
 print(f"Inputtokens: {response.usage.input_tokens}")   
 print(f"Out_tokens: {response.usage.output_tokens}") 
+
 
